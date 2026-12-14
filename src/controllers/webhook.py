@@ -12,14 +12,6 @@ from util.mail import EmailSender, SMTPConfig, TemplateRenderer
 
 router = APIRouter(prefix="/webhook")
 
-CODE_SCANNING_ACTIONS = {
-    "created": "created",
-    "closed_by_user": "dismissed",
-    "fixed": "fixed",
-    "reopened": "reopened",
-    "reopened_by_user": "reopened",
-    "updated_assignment": "assignment updated",
-}
 TRIVY_NOTIFICATION_FIELDS = (
     "Package",
     "Severity",
@@ -182,7 +174,7 @@ async def github_code_scanning_alert(request: Request):
     action = payload.get("action") if isinstance(payload, dict) else None
     if not isinstance(action, str) or not action:
         raise HTTPException(status_code=422, detail="Missing or invalid GitHub action")
-    if action not in CODE_SCANNING_ACTIONS:
+    if action != "created":
         return {"status": "ignored"}
 
     try:
@@ -192,10 +184,9 @@ async def github_code_scanning_alert(request: Request):
             status_code=422, detail="Invalid GitHub code scanning alert payload"
         ) from exc
 
-    description = CODE_SCANNING_ACTIONS[action]
     message = "\n".join(
         [
-            f"**GitHub code scanning alert {description}**",
+            "**GitHub code scanning alert created**",
             f"{webhook.repository.full_name} #{webhook.alert.number}",
             *trivy_notification_details(webhook.alert, webhook.ref),
             str(webhook.alert.html_url),

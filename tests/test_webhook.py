@@ -150,32 +150,21 @@ class TestWebhook(TestCase):
             )
 
     @patch("controllers.webhook.TalkMessenger.send", return_value=True)
-    def test_github_notifies_for_created_and_updated_alerts(self, mock_send):
-        actions = {
-            "created": "created",
-            "fixed": "fixed",
-            "closed_by_user": "dismissed",
-            "reopened": "reopened",
-            "reopened_by_user": "reopened",
-            "updated_assignment": "assignment updated",
-        }
-        for action, description in actions.items():
-            with self.subTest(action=action):
-                mock_send.reset_mock()
-                response = self.deliver_github(
-                    "code_scanning_alert",
-                    {
-                        "action": action,
-                        "alert": self.github_alert,
-                        "repository": {"full_name": "example/project"},
-                    },
-                )
-                assert response.status_code == 200
-                assert response.json() == {"status": "sent"}
-                mock_send.assert_called_once_with(
-                    f"**GitHub code scanning alert {description}**\n"
-                    f"example/project #42\n{self.github_alert['html_url']}"
-                )
+    def test_github_notifies_for_created_alerts(self, mock_send):
+        response = self.deliver_github(
+            "code_scanning_alert",
+            {
+                "action": "created",
+                "alert": self.github_alert,
+                "repository": {"full_name": "example/project"},
+            },
+        )
+        assert response.status_code == 200
+        assert response.json() == {"status": "sent"}
+        mock_send.assert_called_once_with(
+            "**GitHub code scanning alert created**\n"
+            f"example/project #42\n{self.github_alert['html_url']}"
+        )
 
     @patch("controllers.webhook.TalkMessenger.send", return_value=True)
     def test_github_includes_trivy_vulnerability_details(self, mock_send):
@@ -189,16 +178,16 @@ class TestWebhook(TestCase):
                 )
             },
         }
-        for action, instance_data in (
-            ("created", {"instances": [instance]}),
-            ("reopened", {"most_recent_instance": instance}),
+        for instance_data in (
+            {"instances": [instance]},
+            {"most_recent_instance": instance},
         ):
-            with self.subTest(action=action):
+            with self.subTest(instance_data=instance_data):
                 mock_send.reset_mock()
                 response = self.deliver_github(
                     "code_scanning_alert",
                     {
-                        "action": action,
+                        "action": "created",
                         "ref": "refs/heads/main",
                         "alert": {
                             **self.github_alert,
@@ -210,7 +199,7 @@ class TestWebhook(TestCase):
                 )
                 assert response.status_code == 200
                 mock_send.assert_called_once_with(
-                    f"**GitHub code scanning alert {action}**\nexample/project #42\n"
+                    "**GitHub code scanning alert created**\nexample/project #42\n"
                     "Package: example-lib\nSeverity: CRITICAL\n"
                     "Installed Version: 1:2.0-r1\nFixed Version: 1:2.0-r2, 1:2.1-r1\n"
                     f"{self.github_alert['html_url']}"
@@ -242,9 +231,18 @@ class TestWebhook(TestCase):
 
     @patch("controllers.webhook.TalkMessenger.send", return_value=True)
     def test_github_ignores_other_deliveries(self, mock_send):
+        alert_payload = {
+            "alert": self.github_alert,
+            "repository": {"full_name": "example/project"},
+        }
         for event, payload in (
             ("ping", {"zen": "Keep it simple."}),
             ("issues", {"action": "created"}),
+            ("code_scanning_alert", {"action": "fixed", **alert_payload}),
+            ("code_scanning_alert", {"action": "closed_by_user", **alert_payload}),
+            ("code_scanning_alert", {"action": "reopened", **alert_payload}),
+            ("code_scanning_alert", {"action": "reopened_by_user", **alert_payload}),
+            ("code_scanning_alert", {"action": "updated_assignment", **alert_payload}),
             ("code_scanning_alert", {"action": "appeared_in_branch"}),
             ("code_scanning_alert", {"action": "unknown"}),
         ):

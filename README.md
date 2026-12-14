@@ -21,7 +21,7 @@ Simplest setup is to start from [compose.yml](https://github.com/jnstockley/api/
 ## Webhooks
 - `POST /webhook/databasus` - Forwards a `header` and `message` to a Nextcloud Talk conversation via the [Nextcloud Talk Bot API](https://nextcloud-talk.readthedocs.io/en/latest/bot-list/), using the [nctalk](https://pypi.org/project/nctalk/) package. Requires the `X-API-KEY` header and a JSON body: `{"header": "...", "message": "..."}`
 - `POST /webhook/beszel` - Forwards Beszel's generic JSON notifications (`{"title": "...", "message": "..."}`) using a separate Talk bot. Requires the `X-API-KEY` header. Posts the title in bold followed by the message. Returns `{"status": "sent"}` on success, `422` for invalid payloads, `500` for missing or insecure Talk configuration, or `502` when delivery fails.
-- `POST /webhook/github/code-scanning` - Verifies GitHub's `X-Hub-Signature-256` signature and sends a Talk message with the repository, alert number, and alert link. It handles `created`, `fixed`, `closed_by_user`, `reopened`, `reopened_by_user`, and `updated_assignment`. Signed pings, unrelated events, and other actions such as `appeared_in_branch` return `{"status": "ignored"}`.
+- `POST /webhook/github/code-scanning` - Verifies GitHub's `X-Hub-Signature-256` signature and sends a Talk message with the repository, alert number, and alert link only for the `created` action. Signed pings, unrelated events, and other actions return `{"status": "ignored"}`.
 
   For Trivy findings, the message also includes Package, Severity, Installed Version, and Fixed Version when GitHub includes those details in the finding message.
 

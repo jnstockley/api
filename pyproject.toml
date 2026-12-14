@@ -13,7 +13,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
 ]
 dependencies = [
-    "fastapi[standard]==0.165.2",
+    "fastapi[standard]==0.168.0",
     "sqlalchemy==2.1.10",
     "sqlmodel==0.0.50",
     "python-dotenv==1.2.4",

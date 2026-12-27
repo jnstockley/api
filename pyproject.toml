@@ -15,7 +15,7 @@ classifiers = [
 dependencies = [
     "fastapi[standard]==0.168.4",
     "sqlalchemy==2.1.10",
-    "sqlmodel==0.0.51",
+    "sqlmodel==0.0.53",
     "python-dotenv==1.2.4",
     "psycopg[binary]==3.3.11",
     "nctalk==0.0.4",
